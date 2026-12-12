@@ -1,0 +1,22 @@
+FROM python:3.11-slim
+
+# JDK для PySpark
+RUN apt-get update && apt-get install -y \
+    gcc \
+    libpq-dev \
+    openjdk-17-jre-headless \
+    procps \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+ENV PATH="${JAVA_HOME}/bin:${PATH}"
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+# По умолчанию запускаем бенчмарк
+CMD ["python", "-m", "src.spark.benchmark"]

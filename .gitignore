@@ -1,0 +1,51 @@
+# Environment
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+venv/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Logs
+logs/
+*.log
+
+# Data (large files)
+data/processed/
+
+# Docker
+postgres_data/
+
+# MLflow
+mlruns/
+mlartifacts/
+
+# Tests / coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Spark / benchmarks
+spark-warehouse/
+metastore_db/
+derby.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local tooling (Claude Code settings, check venv)
+.claude/
+.venv-check/
+# stray copy of Claude local settings
+.../

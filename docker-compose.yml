@@ -1,0 +1,98 @@
+services:
+  # PostgreSQL база данных
+  db:
+    image: postgres:16
+    container_name: ai_ethics_db
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Инициализация: ETL + очистка + обучение модели
+  init:
+    build: .
+    container_name: ai_ethics_init
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    command: python run_all.py
+
+  # FastAPI Backend (API)
+  api:
+    build: .
+    container_name: ai_ethics_api
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+
+  # Streamlit Dashboard (Frontend)
+  dashboard:
+    build: .
+    container_name: ai_ethics_dashboard
+    ports:
+      - "8501:8501"
+    depends_on:
+      db:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    command: streamlit run src/dashboard/app.py --server.address=0.0.0.0 --server.port=8501
+
+  # MLflow Tracking UI (опционально)
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.10.0
+    container_name: ai_ethics_mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlruns
+    command: mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri file:///mlruns
+    profiles: ["mlops"]
+
+  # Spark benchmark (запуск вручную: docker compose run spark-bench)
+  spark-bench:
+    build:
+      context: .
+      dockerfile: Dockerfile.spark
+    container_name: ai_ethics_spark_bench
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    profiles: ["benchmark"]
+
+volumes:
+  postgres_data:
